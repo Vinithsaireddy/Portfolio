@@ -2,32 +2,20 @@
 
 import { useRef } from "react";
 import Image from "next/image";
-import { gsap, useGSAP, registerGsap } from "@/lib/gsap";
-import { EASE_ARRIVE, EASE_MOVE, SWAP } from "@/lib/motion";
+import { gsap } from "@/lib/gsap";
+import { SWAP } from "@/lib/motion";
 
 const SHOTS = [
   "/projects/chipzo-1.png",
   "/projects/chipzo-2.png",
   "/projects/chipzo-3.png",
 ];
+import { useScrubScene } from "../useScrubScene";
 
-interface SceneProps {
-  active: boolean;
-  replayToken: number;
-}
-
-export function ShopChipzoScene({ active, replayToken }: SceneProps) {
+export function ShopChipzoScene() {
   const rootRef = useRef<HTMLDivElement>(null);
-  const tlRef = useRef<gsap.core.Timeline | null>(null);
-  const hasRunRef = useRef(false);
-  const lastReplayRef = useRef(0);
 
-  useGSAP(
-    () => {
-      registerGsap();
-      const root = rootRef.current;
-      if (!root) return;
-      const q = gsap.utils.selector(root);
+  useScrubScene(rootRef, (q, tl) => {
       const shots = q("[data-shot]");
       const card = q("[data-component-card]")[0];
       const arc = q<SVGPathElement>("[data-arc]")[0];
@@ -35,21 +23,7 @@ export function ShopChipzoScene({ active, replayToken }: SceneProps) {
       const badge = q("[data-cart-badge]")[0];
       const chat = q("[data-chat]")[0];
       const steps = q("[data-step-fill]");
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      const play = () => {
-        tlRef.current?.kill();
-        if (reduced) {
-          gsap.set(shots, { clipPath: "inset(0 0 0 0)", opacity: (i: number) => (i === 2 ? 1 : 0) });
-          gsap.set(card, { opacity: 0 });
-          gsap.set(cart, { opacity: 0 });
-          gsap.set(badge, { textContent: "1" });
-          gsap.set(chat, { opacity: 1 });
-          gsap.set(steps, { scaleX: 1, transformOrigin: "left center" });
-          return;
-        }
-        const tl = gsap.timeline();
-        tlRef.current = tl;
         gsap.set(shots, { clipPath: "inset(100% 0 0 0)", opacity: 1 });
         gsap.set(shots[0], { clipPath: "inset(0 0 0 0)" });
         gsap.set(card, { opacity: 0, scale: 0.9 });
@@ -59,8 +33,8 @@ export function ShopChipzoScene({ active, replayToken }: SceneProps) {
         gsap.set(steps, { scaleX: 0, transformOrigin: "left center" });
 
         // Cross-wipe real screenshots every 2s.
-        tl.to(shots[1], { clipPath: "inset(0 0 0 0)", duration: SWAP, ease: EASE_MOVE }, 1.6);
-        tl.to(shots[2], { clipPath: "inset(0 0 0 0)", duration: SWAP, ease: EASE_MOVE }, 3.6);
+        tl.to(shots[1], { clipPath: "inset(0 0 0 0)", duration: SWAP, ease: "power1.inOut" }, 1.6);
+        tl.to(shots[2], { clipPath: "inset(0 0 0 0)", duration: SWAP, ease: "power1.inOut" }, 3.6);
 
         // Component card arcs into the cart.
         if (arc) {
@@ -69,50 +43,29 @@ export function ShopChipzoScene({ active, replayToken }: SceneProps) {
             card,
             {
               duration: 0.9,
-              ease: EASE_MOVE,
+              ease: "power1.inOut",
               motionPath: { path: arc, align: arc, alignOrigin: [0.5, 0.5] },
+              immediateRender: false,
             },
             0.4,
           );
         }
         tl.to(card, { opacity: 0, scale: 0.7, duration: 0.2 }, 1.25);
-        tl.call(() => {
-          if (badge) badge.textContent = "1";
-        }, undefined, 1.3);
+        tl.set(badge, { textContent: "1" }, 1.3);
         tl.fromTo(
           cart,
           { scale: 1 },
-          { scale: 1.12, duration: 0.18, yoyo: true, repeat: 1, ease: EASE_ARRIVE },
+          { scale: 1.12, duration: 0.18, yoyo: true, repeat: 1, ease: "power1.out" },
           1.3,
         );
 
         // Cart turns into a WhatsApp-style chat bubble with the order summary.
-        tl.to(cart, { opacity: 0, scale: 0.85, duration: 0.35, ease: EASE_ARRIVE }, 1.85);
-        tl.to(chat, { opacity: 1, y: 0, duration: 0.45, ease: EASE_ARRIVE }, 2.0);
+        tl.to(cart, { opacity: 0, scale: 0.85, duration: 0.35, ease: "power1.out" }, 1.85);
+        tl.to(chat, { opacity: 1, y: 0, duration: 0.45, ease: "power1.out" }, 2.0);
 
         // Three-step tracker fills.
-        tl.to(steps, { scaleX: 1, duration: 0.45, stagger: 0.5, ease: EASE_ARRIVE }, 2.7);
-      };
-
-      if (active && !hasRunRef.current) {
-        hasRunRef.current = true;
-        play();
-      }
-      if (replayToken > 0 && replayToken !== lastReplayRef.current) {
-        lastReplayRef.current = replayToken;
-        play();
-      }
-      if (active) tlRef.current?.resume();
-      else tlRef.current?.pause();
-
-      return () => tlRef.current?.kill();
-    },
-    {
-      dependencies: [active, replayToken],
-      scope: rootRef,
-      revertOnUpdate: false,
-    },
-  );
+        tl.to(steps, { scaleX: 1, duration: 0.45, stagger: 0.5, ease: "power1.out" }, 2.7);
+  });
 
   return (
     <div ref={rootRef} className="absolute inset-0">

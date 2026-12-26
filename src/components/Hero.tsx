@@ -12,7 +12,6 @@ import {
   gsap,
   useGSAP,
   SplitText,
-  Flip,
   ScrollTrigger,
   registerGsap,
 } from "@/lib/gsap";
@@ -90,7 +89,6 @@ export function Hero() {
   const visibleRef = useRef(true);
   const loopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestTimelineRef = useRef<gsap.core.Timeline | null>(null);
-  const handoverRef = useRef(false);
 
   // Pointer depth (Motion only, on inner wrappers so GSAP owns the outer ones).
   const px = useMotionValue(0);
@@ -185,6 +183,7 @@ export function Hero() {
     const nodes = Array.from(stage.querySelectorAll<HTMLElement>("[data-hero-node]"));
     const screen = stage.querySelector<HTMLElement>("[data-hero-screen]");
     const cards = Array.from(stage.querySelectorAll<HTMLElement>("[data-ad-card]"));
+    const loaded = stage.querySelector<HTMLElement>("[data-hero-loaded]");
     const ok = stage.querySelector<HTMLElement>("[data-hero-ok]");
     const tile = stage.querySelector<HTMLElement>("[data-s3-tile]");
     const ring = stage.querySelector<HTMLElement>("[data-finger-ring]");
@@ -201,6 +200,7 @@ export function Hero() {
         card.style.display = "block";
         card.style.opacity = "1";
         card.style.clipPath = "inset(0 0 0 0)";
+        if (loaded) loaded.style.opacity = "1";
       });
       if (ok) {
         ok.style.display = "block";
@@ -239,6 +239,7 @@ export function Hero() {
     // Reset per-run visual state.
     tl.set(cards, { opacity: 0, clipPath: "inset(100% 0 0 0)" }, 0);
     tl.set(ok, { opacity: 0 }, 0);
+    tl.set(loaded, { opacity: 0 }, 0);
     tl.set(tile, { opacity: 0, scale: 0.6 }, 0);
     tl.set(packetsRef.current, { opacity: 0 }, 0);
     nodes.forEach((node) => {
@@ -266,7 +267,7 @@ export function Hero() {
       tl.to(
         node,
         {
-          rotateX: 360,
+          keyframes: { scale: [1, 1.04, 1] },
           borderColor: "#FFB224",
           duration: 0.4,
           ease: EASE_ARRIVE,
@@ -319,6 +320,7 @@ export function Hero() {
       },
       cursor,
     );
+    tl.to(loaded, { opacity: 1, duration: 0.2 }, cursor);
     tl.to(ok, { opacity: 1, duration: 0.3 }, cursor + 0.25);
   }, [computePaths]);
 
@@ -379,6 +381,8 @@ export function Hero() {
           { opacity: 1, y: 0, duration: 0.5, stagger: 0.06, ease: EASE_ARRIVE },
           0.6,
         );
+        // Re-measure the connectors once the phone and nodes have stopped moving.
+        gsap.delayedCall(2.2, computePaths);
         tl.fromTo(
           phone,
           { opacity: 0, rotateY: -18, y: 18, transformPerspective: 900 },
@@ -422,40 +426,6 @@ export function Hero() {
             if (loopTimerRef.current) clearTimeout(loopTimerRef.current);
             requestTimelineRef.current?.pause();
             runningRef.current = false;
-          },
-        });
-
-        // Flip handover: phone shrinks and travels into the Keliri stage.
-        ScrollTrigger.create({
-          trigger: section,
-          start: "bottom 40%",
-          onEnter: () => {
-            if (handoverRef.current) return;
-            const target = document.querySelector<HTMLElement>(
-              "#scene-keliri [data-stage]",
-            );
-            const source = phoneRef.current;
-            if (!target || !source) return;
-            handoverRef.current = true;
-            const clone = source.cloneNode(true) as HTMLElement;
-            clone.style.pointerEvents = "none";
-            document.body.appendChild(clone);
-            gsap.set(clone, {
-              position: "fixed",
-              top: source.getBoundingClientRect().top,
-              left: source.getBoundingClientRect().left,
-              width: source.getBoundingClientRect().width,
-              height: source.getBoundingClientRect().height,
-              margin: 0,
-              zIndex: 30,
-            });
-            Flip.fit(clone, target, {
-              duration: 0.9,
-              ease: EASE_MOVE,
-              absolute: true,
-              scale: true,
-              onComplete: () => clone.remove(),
-            });
           },
         });
 
@@ -610,7 +580,7 @@ export function Hero() {
                         />
                       </div>
 
-                      <div className="pointer-events-none absolute inset-0 flex flex-col bg-ink/95 p-3" data-hero-loaded>
+                      <div className="pointer-events-none absolute inset-0 flex flex-col bg-ink/95 p-3 opacity-0" data-hero-loaded>
                         <span
                           data-hero-ok
                           className="font-code text-14 text-ok opacity-0"

@@ -22,7 +22,7 @@ export function Skills() {
       `[data-skill="${CSS.escape(selectedSkill)}"]`,
     );
     if (!source) return;
-    const base = section.getBoundingClientRect();
+    const base = svg.getBoundingClientRect();
     const from = source.getBoundingClientRect();
     const startX = from.right - base.left;
     const startY = from.top + from.height / 2 - base.top;
@@ -54,11 +54,18 @@ export function Skills() {
     const observer = new ResizeObserver(() => drawBeams());
     observer.observe(section);
     window.addEventListener("resize", drawBeams);
+    // The project list is sticky, so its rows move relative to the skills while scrolling.
+    window.addEventListener("scroll", drawBeams, { passive: true });
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", drawBeams);
+      window.removeEventListener("scroll", drawBeams);
     };
   }, [drawBeams]);
+
+  // The scroll timeline moves the layers, so beams must be re-measured with it.
+  const drawRef = useRef(drawBeams);
+  drawRef.current = drawBeams;
 
   useGSAP(
     () => {
@@ -83,7 +90,8 @@ export function Skills() {
               trigger: section,
               start: "top bottom",
               end: "+=80%",
-              scrub: 0.6,
+              scrub: true,
+              onUpdate: () => drawRef.current(),
             },
           });
           tl.to(slabs, {
@@ -134,6 +142,7 @@ export function Skills() {
           duration: 0.7,
           stagger: 0.08,
           ease: EASE_ARRIVE,
+          clearProps: "strokeDasharray,strokeDashoffset",
         },
       );
       const inactive = Array.from(
@@ -234,11 +243,8 @@ export function Skills() {
               <p className="font-code text-14 uppercase tracking-wider text-haze">
                 Projects
               </p>
-              {selectedSkill && (
-                <p className="mt-2 font-code text-14 text-signal">
-                  {selectedSkill}
-                </p>
-              )}
+              {/* Always rendered, so picking a skill never shifts the rows the beams point at. */}
+              <p className="mt-2 min-h-6 font-code text-14 text-signal">{selectedSkill}</p>
               <ul className="mt-5 flex flex-col gap-3">
                 {PROJECTS.map((project) => {
                   const isMatch = matchedIds.has(project.id);

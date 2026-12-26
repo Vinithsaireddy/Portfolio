@@ -14,10 +14,7 @@ import { HeartScene } from "./scenes/HeartScene";
 
 const VISIBLE_SCENES = SCENES;
 
-const SCENE_COMPONENTS: Record<
-  string,
-  React.ComponentType<{ active: boolean; replayToken: number }>
-> = {
+const SCENE_COMPONENTS: Record<string, React.ComponentType> = {
   "keliri-app": KeliriScene,
   shopchipzo: ShopChipzoScene,
   forensic: ForensicScene,
@@ -30,9 +27,6 @@ export function Showcase() {
   const sectionRef = useRef<HTMLElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [railVisible, setRailVisible] = useState(false);
-  const [replayTokens, setReplayTokens] = useState<number[]>(() =>
-    SCENES.map(() => 0),
-  );
   const tiltedRef = useRef<Set<number>>(new Set());
 
   useGSAP(
@@ -130,13 +124,6 @@ export function Showcase() {
     { dependencies: [activeIndex], scope: sectionRef, revertOnUpdate: false },
   );
 
-  const replay = (index: number) => {
-    setActiveIndex(index);
-    setReplayTokens((tokens) =>
-      tokens.map((value, i) => (i === index ? value + 1 : value)),
-    );
-  };
-
   const jumpTo = (anchor: string) => {
     window.dispatchEvent(
       new CustomEvent("lenis:scroll-to", { detail: `#${anchor}` }),
@@ -212,23 +199,14 @@ export function Showcase() {
                   project={project}
                   scene={scene}
                   zIndex={index + 1}
-                  onReplay={() => replay(index)}
                 >
-                  {Component ? (
-                    <Component
-                      active={activeIndex === index}
-                      replayToken={replayTokens[index]}
-                    />
-                  ) : null}
+                  <Component />
                 </SceneShell>
+                {/* Scroll room: the panel stays pinned while its scene plays. */}
+                <div aria-hidden="true" className="hidden h-[80svh] motion-safe:lg:block" />
               </Fragment>
             );
           })}
-          {/* Extends the sticky containing block so the final panel pins cleanly. */}
-          <div
-            aria-hidden="true"
-            className="scene-flow-spacer hidden lg:block lg:h-[calc(100svh-88px)]"
-          />
         </div>
       </div>
     </section>

@@ -2,8 +2,7 @@
 
 import { useRef } from "react";
 import Image from "next/image";
-import { gsap, useGSAP, registerGsap } from "@/lib/gsap";
-import { EASE_ARRIVE, EASE_MOVE, REVEAL } from "@/lib/motion";
+import { REVEAL } from "@/lib/motion";
 
 const SHOTS = [
   "/projects/keliri-1.jpeg",
@@ -33,25 +32,12 @@ const OUTSIDE = [
   { x: 16, y: 62 },
   { x: 84, y: 66 },
 ];
+import { useScrubScene } from "../useScrubScene";
 
-interface SceneProps {
-  active: boolean;
-  replayToken: number;
-}
-
-export function KeliriScene({ active, replayToken }: SceneProps) {
+export function KeliriScene() {
   const rootRef = useRef<HTMLDivElement>(null);
-  const tlRef = useRef<gsap.core.Timeline | null>(null);
-  const hasRunRef = useRef(false);
-  const lastReplayRef = useRef(0);
 
-  useGSAP(
-    () => {
-      registerGsap();
-      const root = rootRef.current;
-      if (!root) return;
-
-      const q = gsap.utils.selector(root);
+  useScrubScene(rootRef, (q, tl) => {
       const frames = q("[data-phone-frame]");
       const pin = q("[data-pin]");
       const rings = q("[data-ring]");
@@ -59,30 +45,11 @@ export function KeliriScene({ active, replayToken }: SceneProps) {
       const flowPath = q<SVGPathElement>("[data-flow-path]")[0];
       const packet = q("[data-flow-packet]");
       const flowNodes = q("[data-flow-node]");
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      const play = () => {
-        tlRef.current?.kill();
-        if (reduced) {
-          gsap.set(frames, {
-            rotate: (i: number) => (i - 1) * 8,
-            xPercent: (i: number) => (i - 1) * 55,
-            opacity: 1,
-          });
-          gsap.set(pin, { y: 0, opacity: 1 });
-          gsap.set(rings, { scale: 1, opacity: 0.55 });
-          gsap.set(inside, { scale: 1, opacity: 1 });
-          gsap.set(flowPath, { drawSVG: "0% 100%" });
-          gsap.set(packet, { opacity: 0 });
-          gsap.set(flowNodes, { opacity: 1 });
-          return;
-        }
-        const tl = gsap.timeline();
-        tlRef.current = tl;
         tl.fromTo(
           q("[data-street-grid]"),
           { opacity: 0 },
-          { opacity: 1, duration: 0.6, ease: EASE_ARRIVE },
+          { opacity: 1, duration: 0.6, ease: "power1.out" },
           0,
         );
         tl.fromTo(
@@ -99,7 +66,7 @@ export function KeliriScene({ active, replayToken }: SceneProps) {
             opacity: 0.55,
             duration: 0.55,
             stagger: 0.22,
-            ease: EASE_ARRIVE,
+            ease: "power1.out",
           },
           0.55,
         );
@@ -114,7 +81,7 @@ export function KeliriScene({ active, replayToken }: SceneProps) {
             scale: 1,
             duration: REVEAL,
             stagger: 0.08,
-            ease: EASE_ARRIVE,
+            ease: "power1.out",
           },
           0.6,
         );
@@ -133,7 +100,7 @@ export function KeliriScene({ active, replayToken }: SceneProps) {
         tl.fromTo(
           flowPath,
           { drawSVG: "0% 0%" },
-          { drawSVG: "0% 100%", duration: 1.2, ease: EASE_MOVE },
+          { drawSVG: "0% 100%", duration: 1.2, ease: "power1.inOut" },
           2.0,
         );
         if (flowPath) {
@@ -143,8 +110,9 @@ export function KeliriScene({ active, replayToken }: SceneProps) {
             {
               opacity: 1,
               duration: 1.2,
-              ease: EASE_MOVE,
+              ease: "power1.inOut",
               motionPath: { path: flowPath, align: flowPath, alignOrigin: [0.5, 0.5] },
+              immediateRender: false,
             },
             2.0,
           );
@@ -152,32 +120,10 @@ export function KeliriScene({ active, replayToken }: SceneProps) {
         }
         tl.to(
           flowNodes,
-          { opacity: 1, duration: 0.3, stagger: 0.2, ease: EASE_ARRIVE },
+          { opacity: 1, duration: 0.3, stagger: 0.2, ease: "power1.out" },
           2.1,
         );
-      };
-
-      if (active && !hasRunRef.current) {
-        hasRunRef.current = true;
-        play();
-      }
-      if (replayToken > 0 && replayToken !== lastReplayRef.current) {
-        lastReplayRef.current = replayToken;
-        play();
-      }
-      if (active) tlRef.current?.resume();
-      else tlRef.current?.pause();
-
-      return () => {
-        tlRef.current?.kill();
-      };
-    },
-    {
-      dependencies: [active, replayToken],
-      scope: rootRef,
-      revertOnUpdate: false,
-    },
-  );
+  });
 
   return (
     <div ref={rootRef} className="absolute inset-0">

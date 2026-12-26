@@ -29,7 +29,7 @@ export function Experience() {
                 trigger: section.querySelector("[data-timeline-wrap]"),
                 start: "top 75%",
                 end: "bottom 65%",
-                scrub: 0.6,
+                scrub: true,
               },
             },
           );

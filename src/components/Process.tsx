@@ -49,7 +49,12 @@ export function Process() {
           );
           const above = index % 2 === 0;
           const roadY = svgOffsetY + point.y;
-          const cardY = roadY + (above ? -offset : offset);
+          // Keep cards clear of the nav dock and the bottom edge.
+          const cardY = gsap.utils.clamp(
+            180,
+            pin.clientHeight - 120,
+            roadY + (above ? -offset : offset),
+          );
           gsap.set(station, {
             x: point.x,
             y: cardY,
@@ -81,7 +86,7 @@ export function Process() {
               start: "top top",
               end: "+=200%",
               pin: true,
-              scrub: 1,
+              scrub: true,
               invalidateOnRefresh: true,
               onUpdate: (self) =>
                 setActiveStep(

@@ -1,17 +1,14 @@
 "use client";
 
-import { motion } from "motion/react";
-import { ArrowUpRight, RotateCcw } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { STAGE_COLORS, type Project, type SceneContent } from "@/lib/data";
 
-import { FAST } from "@/lib/motion";
 
 interface SceneShellProps {
   project: Project;
   scene: SceneContent;
   zIndex?: number;
   children: React.ReactNode;
-  onReplay: () => void;
 }
 
 export function SceneShell({
@@ -19,7 +16,6 @@ export function SceneShell({
   scene,
   zIndex = 1,
   children,
-  onReplay,
 }: SceneShellProps) {
   const color = STAGE_COLORS[project.id];
 
@@ -83,40 +79,18 @@ export function SceneShell({
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </a>
             )}
-            <motion.button
-              type="button"
-              onClick={onReplay}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.96 }}
-              transition={{ duration: FAST }}
-              className="hidden items-center gap-1.5 rounded-[4px] border border-chalk/20 px-3.5 py-2.5 text-14 text-haze hover:text-chalk lg:inline-flex"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Replay
-            </motion.button>
           </div>
         </div>
 
         <div className="order-1 lg:order-2">
           <div
             data-stage
-            className="stage h-full min-h-[360px] w-full lg:min-h-[calc(100svh-160px)]"
+            className="stage h-full min-h-[480px] w-full lg:min-h-[calc(100svh-160px)]"
           >
             <span className="absolute top-3 left-4 z-20 font-code text-14 text-haze">
               Illustration
             </span>
             {children}
-            <motion.button
-              type="button"
-              onClick={onReplay}
-              whileTap={{ scale: 0.96 }}
-              transition={{ duration: FAST }}
-              aria-label="Replay scene animation"
-              className="absolute right-3 bottom-3 z-20 inline-flex items-center gap-1.5 rounded-[4px] border border-chalk/25 bg-ink/95 px-3 py-2 text-14 text-haze hover:text-chalk lg:hidden"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Replay
-            </motion.button>
           </div>
         </div>
       </div>
