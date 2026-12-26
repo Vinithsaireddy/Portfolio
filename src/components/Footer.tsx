@@ -1,45 +1,41 @@
-import { Github, Linkedin, Mail } from "lucide-react"
-import Link from "next/link"
-
-const socialLinks = [
-  { icon: Github, href: "https://github.com/Vinithsaireddy", label: "GitHub" },
-  { icon: Linkedin, href: "https://www.linkedin.com/in/vinith-g-523104302/", label: "LinkedIn" },
-  { icon: Mail, href: "mailto:gvinith2005@gmail.com", label: "Email" },
-]
+import Link from "next/link";
+import { SOCIALS, CONTACT_EMAIL } from "@/lib/data";
 
 export function Footer() {
   return (
-    <footer className="border-t border-white/10 py-10 relative z-10 mt-8">
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-          {/* Copyright */}
-          <p className="text-sm text-white/30 order-2 md:order-1">
-            © {new Date().getFullYear()} Vinith Sai Reddy. All rights reserved.
+    <footer className="rule bg-ink pt-16 pb-10">
+      <div className="shell">
+        <p className="font-display text-[clamp(3.5rem,11vw,10rem)] leading-[0.9] tracking-tight text-chalk">
+          VINITH SAI REDDY
+        </p>
+        <div className="mt-10 flex flex-col gap-6 border-t border-chalk/15 pt-6 md:flex-row md:items-center md:justify-between">
+          <p className="font-code text-14 text-haze">
+            © {new Date().getFullYear()} Vinith Sai Reddy · Bengaluru / Remote
           </p>
-
-          {/* Social Links */}
-          <div className="flex items-center gap-4 order-1 md:order-2">
-            {socialLinks.map(({ icon: Icon, href, label }) => (
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            {SOCIALS.map((social) => (
               <Link
-                key={label}
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={label}
-                className="group flex items-center gap-2 px-3 py-2 rounded-lg text-white/40 hover:text-white hover:bg-white/5 transition-all duration-200"
+                key={social.name}
+                href={social.href}
+                target={social.href.startsWith("http") ? "_blank" : undefined}
+                rel={
+                  social.href.startsWith("http")
+                    ? "noopener noreferrer"
+                    : undefined
+                }
+                className="text-14 text-haze hover:text-signal"
               >
-                <Icon className="w-4 h-4 group-hover:text-primary transition-colors duration-200" />
-                <span className="text-xs font-medium hidden sm:inline">{label}</span>
+                {social.name}
               </Link>
             ))}
           </div>
-
-          {/* Built with */}
-          <p className="text-xs text-white/20 font-mono order-3">
-            Built with Next.js · Deployed on Vercel
+          <p className="font-code text-14 text-haze">
+            <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-signal">
+              {CONTACT_EMAIL}
+            </a>
           </p>
         </div>
       </div>
     </footer>
-  )
+  );
 }

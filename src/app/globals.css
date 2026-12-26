@@ -1,52 +1,134 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 
 @theme inline {
-  --font-sans: var(--font-inter);
-  --font-serif: var(--font-cormorant);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --color-ink: var(--ink);
+  --color-panel: var(--panel);
+  --color-chalk: var(--chalk);
+  --color-haze: var(--haze);
+  --color-signal: var(--signal);
+  --color-ok: var(--ok);
+
+  --font-display: var(--font-bricolage), system-ui, sans-serif;
+  --font-body: var(--font-instrument), system-ui, sans-serif;
+  --font-code: var(--font-jetbrains), ui-monospace, monospace;
+
+  --text-14: 0.875rem;
+  --text-17: 1.0625rem;
+  --text-22: 1.375rem;
+  --text-30: 1.875rem;
+  --text-44: 2.75rem;
+  --text-68: 4.25rem;
+  --text-hero: clamp(2.5rem, min(5.6vw, 10vh), 5.75rem);
+  --text-section: clamp(2rem, 3.4vw, 3rem);
+  --text-project: clamp(1.75rem, 2.6vw, 2.5rem);
+
+  --radius-control: 4px;
+  --radius-media: 14px;
+  --radius-stage: 16px;
 }
 
 :root {
-  --background: #050505;
-  --foreground: #ffffff;
-  --card: #0d0d0d;
-  --card-foreground: #ffffff;
-  --popover: #0d0d0d;
-  --popover-foreground: #ffffff;
-  --primary: #4f46e5;
-  --primary-foreground: #ffffff;
-  --secondary: rgba(255,255,255,0.1);
-  --secondary-foreground: rgba(255,255,255,0.7);
-  --muted: rgba(255,255,255,0.05);
-  --muted-foreground: rgba(255,255,255,0.7);
-  --accent: #4f46e5;
-  --accent-foreground: #ffffff;
-  --border: rgba(255, 255, 255, 0.08);
-  --input: rgba(255, 255, 255, 0.08);
-  --ring: #4f46e5;
-  --radius: 0.5rem;
+  --ink: #0C1033;
+  --panel: #161C4C;
+  --chalk: #EDF0FF;
+  --haze: #A3ABD6;
+  --signal: #FFB224;
+  --ok: #4FE0B0;
+}
+
+html {
+  background-color: var(--ink);
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-feature-settings: "rlig" 1, "calt" 1;
+  background-color: var(--ink);
+  color: var(--chalk);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 
-.glass {
-  background: rgba(13, 13, 13, 0.6);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+.font-display {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 100, "wght" 800;
 }
 
-.bg-grid-pattern {
-  background-size: 40px 40px;
-  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+.font-code {
+  font-family: var(--font-code);
+}
+
+.prose-measure {
+  max-width: 68ch;
+}
+
+.shell {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+
+@media (max-width: 480px) {
+  .shell {
+    padding-inline: 16px;
+  }
+}
+
+.rule {
+  border-top: 1px solid rgba(237, 240, 255, 0.14);
+}
+
+.section-space {
+  padding-block: clamp(72px, 10vh, 128px);
+}
+
+.stage {
+  position: relative;
+  background-color: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  background-image: radial-gradient(
+    rgba(237, 240, 255, 0.08) 1px,
+    transparent 1px
+  );
+  background-size: 32px 32px;
+  overflow: hidden;
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--signal);
+  color: var(--ink);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .process-road {
+    display: none !important;
+  }
+  .process-list {
+    display: flex !important;
+  }
+  [data-scene-panel] {
+    position: static !important;
+  }
+  [data-scene-anchor],
+  .scene-flow-spacer {
+    display: none !important;
+  }
 }

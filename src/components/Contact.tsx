@@ -1,270 +1,301 @@
-"use client"
+"use client";
 
-import { useState, useRef } from "react"
-import { motion } from "framer-motion"
-import { Github, Linkedin, Mail, FileText, Send, Clock, CheckCircle2, AlertCircle } from "lucide-react"
-import Link from "next/link"
+import { useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowUpRight, Clock } from "lucide-react";
+import { gsap, useGSAP, registerGsap } from "@/lib/gsap";
+import { EASE_ARRIVE, EASE_MOVE } from "@/lib/motion";
+import { CONTACT_EMAIL, SOCIALS } from "@/lib/data";
 
-const socialLinks = [
-  {
-    name: "Email",
-    handle: "gvinith2005@gmail.com",
-    icon: Mail,
-    href: "mailto:gvinith2005@gmail.com",
-    color: "from-orange-500/20 to-orange-500/5",
-    border: "border-orange-500/20",
-    iconColor: "text-orange-400",
-    hoverBorder: "hover:border-orange-500/50",
-    hoverGlow: "hover:shadow-[0_0_30px_rgba(249,115,22,0.15)]",
-  },
-  {
-    name: "LinkedIn",
-    handle: "vinith-g-523104302",
-    icon: Linkedin,
-    href: "https://www.linkedin.com/in/vinith-g-523104302/",
-    color: "from-blue-500/20 to-blue-500/5",
-    border: "border-blue-500/20",
-    iconColor: "text-blue-400",
-    hoverBorder: "hover:border-blue-500/50",
-    hoverGlow: "hover:shadow-[0_0_30px_rgba(59,130,246,0.15)]",
-  },
-  {
-    name: "GitHub",
-    handle: "Vinithsaireddy",
-    icon: Github,
-    href: "https://github.com/Vinithsaireddy",
-    color: "from-white/10 to-white/5",
-    border: "border-white/10",
-    iconColor: "text-white/70",
-    hoverBorder: "hover:border-white/30",
-    hoverGlow: "hover:shadow-[0_0_30px_rgba(255,255,255,0.08)]",
-  },
-  {
-    name: "Resume",
-    handle: "Download PDF",
-    icon: FileText,
-    href: "/vini_resume.pdf",
-    color: "from-primary/20 to-primary/5",
-    border: "border-primary/20",
-    iconColor: "text-primary",
-    hoverBorder: "hover:border-primary/50",
-    hoverGlow: "hover:shadow-[0_0_30px_rgba(79,70,229,0.2)]",
-  },
-]
-
-type FormState = "idle" | "sending" | "sent" | "error"
+type Status = "idle" | "sending" | "sent" | "error";
 
 export function Contact() {
-  const [form, setForm] = useState({ name: "", email: "", message: "" })
-  const [formState, setFormState] = useState<FormState>("idle")
-  const formRef = useRef<HTMLFormElement>(null)
+  const sectionRef = useRef<HTMLElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const packetTlRef = useRef<gsap.core.Timeline | null>(null);
+  const [status, setStatus] = useState<Status>("idle");
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }))
-  }
+  const sendPacket = async () => {
+    // Let React commit the destination node before measuring positions.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+    const section = sectionRef.current;
+    if (!section) return;
+    const button = section.querySelector<HTMLElement>("[data-contact-button]");
+    const node = section.querySelector<HTMLElement>("[data-contact-node]");
+    const packet = section.querySelector<HTMLElement>("[data-contact-packet]");
+    if (!button || !node || !packet) return Promise.resolve();
+    const from = button.getBoundingClientRect();
+    const to = node.getBoundingClientRect();
+    const parent = packet.parentElement?.getBoundingClientRect();
+    const startX = from.left + from.width / 2 - (parent?.left ?? 0) - 6;
+    const startY = from.top + from.height / 2 - (parent?.top ?? 0) - 6;
+    const endX = to.left + to.width / 2 - (parent?.left ?? 0) - 6;
+    const endY = to.top + to.height / 2 - (parent?.top ?? 0) - 6;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!form.name || !form.email || !form.message) return
+    return new Promise<void>((resolve) => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        resolve();
+        return;
+      }
+      packetTlRef.current?.kill();
+      packetTlRef.current = gsap
+        .timeline({ onComplete: resolve })
+        .set(packet, { opacity: 1, x: startX, y: startY, scale: 1 })
+        .to(packet, { x: endX, y: endY, duration: 0.65, ease: EASE_MOVE })
+        .to(button, { opacity: 0.45, duration: 0.18 }, 0);
+    });
+  };
 
-    setFormState("sending")
-    // Simulate sending — replace with real endpoint (e.g., formspree.io)
-    await new Promise((res) => setTimeout(res, 1500))
-    setFormState("sent")
-    setForm({ name: "", email: "", message: "" })
-  }
+  const returnPacket = () => {
+    const section = sectionRef.current;
+    const button = section?.querySelector<HTMLElement>("[data-contact-button]");
+    const packet = section?.querySelector<HTMLElement>("[data-contact-packet]");
+    if (!button || !packet || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+    packetTlRef.current?.kill();
+    const from = button.getBoundingClientRect();
+    const parent = packet.parentElement?.getBoundingClientRect();
+    const startX = from.left + from.width / 2 - (parent?.left ?? 0) - 6;
+    const startY = from.top + from.height / 2 - (parent?.top ?? 0) - 6;
+    packetTlRef.current = gsap
+      .timeline()
+      .to(packet, { x: startX, y: startY, duration: 0.55, ease: EASE_MOVE })
+      .to(packet, { opacity: 0, duration: 0.18 })
+      .to(button, { opacity: 1, duration: 0.18 }, 0);
+  };
+
+  useGSAP(
+    () => {
+      registerGsap();
+      const section = sectionRef.current;
+      if (!section) return;
+      const check = section.querySelector<SVGPathElement>("[data-contact-check]");
+      if (!check) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        gsap.set(check, { drawSVG: "0% 100%" });
+        return;
+      }
+      gsap.fromTo(
+        check,
+        { drawSVG: "0% 0%" },
+        { drawSVG: "0% 100%", duration: 0.5, ease: EASE_ARRIVE },
+      );
+    },
+    { dependencies: [status], scope: sectionRef, revertOnUpdate: false },
+  );
+
+  const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = formRef.current;
+    if (!form || status === "sending") return;
+    const data = new FormData(form);
+    setStatus("sending");
+
+    await sendPacket();
+
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: data.get("name"),
+          email: data.get("email"),
+          message: data.get("message"),
+          website: data.get("website"),
+        }),
+      });
+      if (!response.ok) throw new Error("Send failed");
+      form.reset();
+      setStatus("sent");
+    } catch {
+      returnPacket();
+      setStatus("error");
+    }
+  };
 
   return (
-    <section id="contact" className="py-32 px-6 relative z-10 overflow-hidden">
-      {/* Background decoration */}
-      <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-      <div className="absolute -left-40 bottom-20 w-96 h-96 bg-primary/5 rounded-full blur-[120px] pointer-events-none" />
-
-      <div className="max-w-6xl mx-auto">
-        {/* Section header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          viewport={{ once: true }}
-          className="mb-16"
+    <section
+      id="contact"
+      ref={sectionRef}
+      data-nav-section
+      data-nav-label="Contact"
+      data-nav-color="#FFB224"
+      className="rule section-space"
+      aria-labelledby="contact-heading"
+    >
+      <div className="shell">
+        <h2
+          id="contact-heading"
+          className="font-display text-section leading-[1.05] text-chalk"
         >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-6">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
-            Open to opportunities
-          </div>
-          <h2 className="text-4xl md:text-6xl font-bold tracking-tight mb-6">
-            Have a project in mind?{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/50">
-              Let&apos;s talk.
-            </span>
-          </h2>
-          <p className="text-xl text-secondary-foreground max-w-2xl flex items-center gap-2">
-            <Clock className="w-5 h-5 text-primary/70 shrink-0" />
-            I typically reply within 24 hours. Currently available for internships and full-time roles.
-          </p>
-        </motion.div>
+          Have a project in mind? Let&apos;s talk.
+        </h2>
+        <p className="prose-measure mt-5 flex items-center gap-2 text-22 text-haze">
+          <Clock className="h-5 w-5 shrink-0 text-signal" aria-hidden="true" />
+          Open to internships now and full-time roles from 2027.
+        </p>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
-          {/* Contact Form */}
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            viewport={{ once: true }}
-          >
-            <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="flex flex-col gap-2">
-                  <label htmlFor="name" className="text-sm font-medium text-white/60">
+        <div className="relative mt-12 grid grid-cols-1 gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <form
+              ref={formRef}
+              onSubmit={onSubmit}
+              className="flex flex-col gap-6"
+            >
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="name" className="block text-14 text-haze">
                     Name
                   </label>
                   <input
                     id="name"
                     name="name"
                     type="text"
-                    value={form.name}
-                    onChange={handleChange}
-                    placeholder="Your name"
                     required
-                    className="px-4 py-3 rounded-xl glass border border-white/10 bg-white/[0.03] text-white placeholder:text-white/30 focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30 transition-all duration-200 text-sm"
+                    autoComplete="name"
+                    placeholder="Your name"
+                    className="mt-2 w-full border-b border-chalk/30 bg-transparent pb-2.5 text-17 text-chalk placeholder:text-haze/60"
                   />
                 </div>
-                <div className="flex flex-col gap-2">
-                  <label htmlFor="email" className="text-sm font-medium text-white/60">
+                <div>
+                  <label htmlFor="email" className="block text-14 text-haze">
                     Email
                   </label>
                   <input
                     id="email"
                     name="email"
                     type="email"
-                    value={form.email}
-                    onChange={handleChange}
-                    placeholder="your@email.com"
                     required
-                    className="px-4 py-3 rounded-xl glass border border-white/10 bg-white/[0.03] text-white placeholder:text-white/30 focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30 transition-all duration-200 text-sm"
+                    autoComplete="email"
+                    placeholder="your@email.com"
+                    className="mt-2 w-full border-b border-chalk/30 bg-transparent pb-2.5 text-17 text-chalk placeholder:text-haze/60"
                   />
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2">
-                <label htmlFor="message" className="text-sm font-medium text-white/60">
+              <div>
+                <label htmlFor="message" className="block text-14 text-haze">
                   Message
                 </label>
                 <textarea
                   id="message"
                   name="message"
-                  value={form.message}
-                  onChange={handleChange}
-                  rows={6}
-                  placeholder="Tell me about your project, role, or just say hi..."
+                  rows={5}
                   required
-                  className="px-4 py-3 rounded-xl glass border border-white/10 bg-white/[0.03] text-white placeholder:text-white/30 focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30 transition-all duration-200 text-sm resize-none"
+                  placeholder="Tell me about your project, role, or just say hi..."
+                  className="mt-2 w-full resize-y border-b border-chalk/30 bg-transparent pb-2.5 text-17 text-chalk placeholder:text-haze/60"
                 />
               </div>
 
-              <motion.button
-                type="submit"
-                disabled={formState === "sending" || formState === "sent"}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className={`flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-semibold text-sm transition-all duration-300 ${
-                  formState === "sent"
-                    ? "bg-emerald-500/20 border border-emerald-500/30 text-emerald-400"
-                    : formState === "error"
-                    ? "bg-red-500/20 border border-red-500/30 text-red-400"
-                    : "bg-primary hover:bg-primary/90 text-white shadow-[0_0_20px_rgba(79,70,229,0.3)]"
-                }`}
-              >
-                {formState === "idle" && (
-                  <>
-                    Send Message <Send className="w-4 h-4" />
-                  </>
-                )}
-                {formState === "sending" && (
-                  <>
-                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Sending...
-                  </>
-                )}
-                {formState === "sent" && (
-                  <>
-                    <CheckCircle2 className="w-4 h-4" /> Message Sent!
-                  </>
-                )}
-                {formState === "error" && (
-                  <>
-                    <AlertCircle className="w-4 h-4" /> Failed — Try Email
-                  </>
-                )}
-              </motion.button>
+              {/* Honeypot — hidden from humans and assistive tech */}
+              <div aria-hidden="true" className="hidden">
+                <label htmlFor="website">Website</label>
+                <input
+                  id="website"
+                  name="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                />
+              </div>
 
-              {formState === "sent" && (
-                <motion.p
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="text-sm text-emerald-400/80 text-center"
+              <div className="flex flex-wrap items-center gap-4">
+                <button
+                  type="submit"
+                  data-contact-button
+                  disabled={status === "sending"}
+                  className="inline-flex items-center gap-2 rounded-[4px] bg-signal px-6 py-3.5 text-17 font-semibold text-ink disabled:opacity-70"
                 >
-                  Thanks! I&apos;ll get back to you within 24 hours.
-                </motion.p>
-              )}
-            </form>
-          </motion.div>
+                  {status === "sending" ? "Sending..." : "Send Message"}
+                </button>
+                {status === "sent" && (
+                  <svg
+                    aria-hidden="true"
+                    width="28"
+                    height="28"
+                    viewBox="0 0 28 28"
+                    fill="none"
+                    stroke="#4FE0B0"
+                    strokeWidth="2.5"
+                  >
+                    <path data-contact-check d="M 5 15 L 11 21 L 23 7" />
+                  </svg>
+                )}
+              </div>
 
-          {/* Social Cards */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            viewport={{ once: true }}
-            className="flex flex-col gap-4"
-          >
-            <p className="text-sm font-mono uppercase tracking-wider text-white/30 mb-2">
+              <p aria-live="polite" className="font-code text-14 text-haze">
+                {status === "sent" && "Message sent — I'll reply within 24 hours."}
+                {status === "error" && (
+                  <>
+                    Could not send. Email me at{" "}
+                    <a
+                      href={`mailto:${CONTACT_EMAIL}`}
+                      className="text-signal underline"
+                    >
+                      {CONTACT_EMAIL}
+                    </a>
+                  </>
+                )}
+              </p>
+            </form>
+
+            {/* Packet travelling from the button to the Vinith node */}
+            <span
+              data-contact-packet
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 left-0 z-20 h-3 w-3 rounded-full bg-signal opacity-0"
+            />
+          </div>
+
+          <div className="lg:col-span-5">
+            <p className="font-code text-14 uppercase tracking-wider text-haze">
               Or reach me directly
             </p>
-            {socialLinks.map((link, idx) => {
-              const Icon = link.icon
-              return (
-                <motion.div
-                  key={link.name}
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: 0.3 + idx * 0.08 }}
-                  viewport={{ once: true }}
-                >
+            <ul className="mt-5 flex flex-col">
+              {SOCIALS.map((social) => (
+                <li key={social.name} className="border-b border-chalk/15">
                   <Link
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`group flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-br ${link.color} border ${link.border} ${link.hoverBorder} ${link.hoverGlow} transition-all duration-300`}
+                    href={social.href}
+                    target={social.href.startsWith("http") ? "_blank" : undefined}
+                    rel={
+                      social.href.startsWith("http")
+                        ? "noopener noreferrer"
+                        : undefined
+                    }
+                    className="flex items-center justify-between gap-4 py-4 text-17 text-chalk hover:text-signal"
                   >
-                    <div className={`p-2.5 rounded-xl bg-white/5 border border-white/10 ${link.iconColor} shrink-0 group-hover:scale-110 transition-transform duration-300`}>
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="text-white font-semibold text-sm">{link.name}</span>
-                      <span className="text-white/40 text-xs font-mono">{link.handle}</span>
-                    </div>
-                    <div className="ml-auto opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <span className="text-xs text-white/40 font-mono">→</span>
-                    </div>
+                    <span className="font-medium">{social.name}</span>
+                    <span className="flex items-center gap-2 font-code text-14 text-haze">
+                      {social.handle}
+                      <ArrowUpRight
+                        className="h-4 w-4 text-signal"
+                        aria-hidden="true"
+                      />
+                    </span>
                   </Link>
-                </motion.div>
-              )
-            })}
+                </li>
+              ))}
+            </ul>
 
-            {/* Scheduling note */}
-            <div className="mt-4 p-4 rounded-2xl border border-white/5 bg-white/[0.02]">
-              <p className="text-sm text-white/40 leading-relaxed">
-                💬 Prefer a call? Drop me an email and we can schedule a quick intro — I&apos;m happy to chat about roles, freelance projects, or collaborations.
-              </p>
-            </div>
-          </motion.div>
+            {/* Destination node — only visible while a message is sending */}
+            {status === "sending" && (
+              <div
+                data-contact-node
+                className="mt-10 flex items-center gap-4 border border-signal bg-panel/60 p-5"
+              >
+                <span className="font-display text-[30px] leading-none text-chalk">
+                  Vinith
+                </span>
+                <span className="font-code text-14 text-haze">
+                  {CONTACT_EMAIL}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </section>
-  )
+  );
 }
